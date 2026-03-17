@@ -3,6 +3,7 @@
   if (window.__aiWriterInjected) return;
   window.__aiWriterInjected = true;
 
+  let extensionEnabled = true;
   let activeField = null;
   let hostEl = null;
   let shadowRoot = null;
@@ -651,9 +652,33 @@
     document.removeEventListener("mouseup", stopDrag);
   }
 
+  // ── Toggle extension on/off ──────────────────────────────
+
+  // Load initial state
+  chrome.storage.local.get({ enabled: true }, (result) => {
+    extensionEnabled = result.enabled;
+    if (!extensionEnabled) hideAllUI();
+  });
+
+  // Listen for toggle messages from background
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type !== "toggle-extension") return;
+    extensionEnabled = msg.enabled;
+    if (!extensionEnabled) {
+      hideAllUI();
+    }
+  });
+
+  function hideAllUI() {
+    closeDialog();
+    hideTrigger();
+    activeField = null;
+  }
+
   // ── Focus / Blur listeners ───────────────────────────────
 
   document.addEventListener("focusin", (e) => {
+    if (!extensionEnabled) return;
     if (isTextField(e.target)) {
       clearSelectionState();
       activeField = e.target;
@@ -675,6 +700,7 @@
   // ── Text Selection Detection ────────────────────────────
 
   document.addEventListener("mouseup", (e) => {
+    if (!extensionEnabled) return;
     // Don't interfere with clicks on our own UI
     if (hostEl && hostEl.contains(e.target)) return;
 

@@ -1,3 +1,19 @@
+// ── Toggle extension on/off ─────────────────────────────
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== "toggle-extension") return;
+  const { enabled } = await chrome.storage.local.get({ enabled: true });
+  const newState = !enabled;
+  await chrome.storage.local.set({ enabled: newState });
+
+  // Notify all tabs
+  const tabs = await chrome.tabs.query({});
+  for (const tab of tabs) {
+    try {
+      chrome.tabs.sendMessage(tab.id, { type: "toggle-extension", enabled: newState });
+    } catch (_) { /* tab may not have content script */ }
+  }
+});
+
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "ai-writer-stream") return;
 
