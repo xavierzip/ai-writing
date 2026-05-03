@@ -8,9 +8,7 @@ chrome.commands.onCommand.addListener(async (command) => {
   // Notify all tabs
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
-    try {
-      chrome.tabs.sendMessage(tab.id, { type: "toggle-extension", enabled: newState });
-    } catch (_) { /* tab may not have content script */ }
+    chrome.tabs.sendMessage(tab.id, { type: "toggle-extension", enabled: newState }).catch(() => {});
   }
 });
 
